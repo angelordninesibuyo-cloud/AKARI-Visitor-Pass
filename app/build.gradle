@@ -1,0 +1,55 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Galing sa GitHub Actions (secrets). Kapag wala, debug build ang gagawin.
+def ksPath = System.getenv("KEYSTORE_PATH")
+
+android {
+    namespace 'com.akari.visitorpass'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.akari.visitorpass"
+        minSdk 24
+        targetSdk 35
+        // Tumataas kada build sa GitHub, para ma-install ang update nang hindi nag-uuninstall
+        versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger())
+        versionName "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+    }
+
+    signingConfigs {
+        if (ksPath) {
+            release {
+                storeFile file(ksPath)
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias System.getenv("KEY_ALIAS")
+                keyPassword System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (ksPath) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    lint {
+        // Huwag ibagsak ang build dahil sa lint warnings
+        checkReleaseBuilds false
+        abortOnError false
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+}
